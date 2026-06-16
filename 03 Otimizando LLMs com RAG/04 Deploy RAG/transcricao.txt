@@ -1,0 +1,2094 @@
+Deploy RAG
+
+aula 1 
+
+Introdução
+Nas últimas aulas de RAG, faremos o deploy de uma aplicação na cloud como uma API, utilizando Docker para containerizar o Embed Model, VectorDB e LLM. Usaremos a AWS, criando uma imagem no ECR, uma Lambda Function e um ALB para expor a API. É necessário criar uma conta na AWS e no Docker. O free tier da AWS oferece benefícios, mas é importante deletar os serviços após o uso. O Docker é gratuito e fácil de baixar. Vamos seguir para o deploy do RAG.
+
+
+Bom, fala aí pessoal, tudo bem?
+
+00:2.8
+Estamos chegando aqui nas últimas aulas de
+
+00:06
+RAG Retrieval Augmented Generation
+
+00:9.68
+e nessas aulas finais a gente vai estar fazendo o deploy de uma aplicação
+
+00:14.12
+de RAG na cloud para que a gente possa consumir ela como uma API
+
+00:18.88
+por um outro serviço ou alguma coisa, uma aplicação tua que você tenha.
+
+00:25.96
+Bom, e como que a gente vai fazer isso?
+
+00:27.88
+A gente vai pegar aqui toda essa estrutura que a gente tem
+
+00:33.84
+para efetivamente fazer o RAG, o Embed Model, o VectorDB, o LLM
+
+00:40.84
+e a gente vai estar containerizando isso e colocando isso dentro da cloud.
+
+00:48.84
+Então a gente vai fazer um container, óbvio que aqui é uma imagem ilustrativa,
+
+00:53.84
+a gente não vai colocar o LLM inteiro dentro de um container,
+
+00:57.84
+seria possível também, mas a gente vai estar usando o LLM externo
+
+01:2.8400000000000034
+e aí se conectando lá na OpenAI como a gente já fez em outros casos,
+
+01:7.840000000000003
+mas o módulo que cria esse objeto para chamar o LLM da OpenAI
+
+01:14.840000000000003
+vai estar dentro do container, o código inteiro vai estar dentro desse container.
+
+01:20.840000000000003
+E o que é o container? O container é um software único
+
+01:24.840000000000003
+que junta tanto o código em si, quanto as configurações e as bibliotecas
+
+01:32.84
+que são necessárias para que esse código rode.
+
+01:35.84
+E aí o Docker é a plataforma de container mais famosa que temos hoje
+
+01:40.84
+e a gente vai estar usando isso para poder compilar todo esse código,
+
+01:46.84
+bibliotecas e configurações necessárias e levar isso para a cloud da AWS.
+
+01:53.84
+Então primeiramente a gente vai criar esse container,
+
+01:56.84
+essa imagem que a gente chama, vai levar isso para o ECR
+
+02:1.8400000000000034
+que nada mais é do que um repositório de imagens da AWS.
+
+02:6.840000000000003
+E aí a partir dessa imagem estando disponível lá, a gente vai criar uma Lambda Function
+
+02:13.840000000000003
+que é o sistema, o serviço da AWS que vai estar rodando esse código,
+
+02:20.840000000000003
+executando esse código de maneira serverless,
+
+02:24.840000000000003
+então sem a gente se preocupar com infraestrutura,
+
+02:28.840000000000003
+sem a gente se preocupar com nenhum tipo de requisito de infraestrutura
+
+02:34.84
+que seja necessário para rodar esse código.
+
+02:37.84
+E a partir de um ALB, que é um Application Load Balance,
+
+02:41.84
+a gente vai estar expondo essa Lambda como uma API.
+
+02:44.84
+Então a gente vai fazer a question para essa API e aí ela vai executar a Lambda por traça.
+
+02:52.84
+Tá certo?
+
+02:53.84
+A gente vai estar aqui usando uma conta, tendo que criar uma conta na AWS.
+
+03:0.8400000000000034
+Existe um free tier dentro da conta, quando você criar sua conta.
+
+03:7.840000000000003
+Muito provavelmente vai pedir um cartão de crédito,
+
+03:10.840000000000003
+mas a AWS tem vários serviços, tem aí uma determinada camada gratuita.
+
+03:19.840000000000003
+Por exemplo, o Lambda aqui, ele tem um milhão de requests gratuitos por mês,
+
+03:26.840000000000003
+além disso, até 400 GB por segundo ou 3.2 milhões de segundos de compute time por mês.
+
+03:38.84
+Isso na maneira gratuita.
+
+03:40.84
+O API Gateway é a mesma coisa, ALB, que nós vamos utilizar.
+
+03:44.84
+Também tem o seu free tier, então nós vamos estar utilizando essa camada gratuita.
+
+03:52.84
+Existem vários programas que oferecem créditos de AWS para você estar usando produtos,
+
+04:0.8400000000000034
+ou caso você passe da camada gratuita e não está tendo que pagar isso com o seu cartão de crédito.
+
+04:7.840000000000003
+Mas nesse momento, a gente não vai estar passando do free tier.
+
+04:11.840000000000003
+É claro que é importante depois de todo o processo que a gente vai fazer aqui,
+
+04:15.840000000000003
+do hands-on que a gente vai fazer aqui, você deletar os serviços,
+
+04:20.839999999999975
+à medida que você não está usando mais para evitar qualquer cobrança necessária.
+
+04:25.839999999999975
+Então, você vai precisar criar uma conta aí na AWS.
+
+04:31.839999999999975
+Outro ponto, nós vamos utilizar o Docker como plataforma de container.
+
+04:40.839999999999975
+Então, você tem que entrar aí no docker.com e faça o download da sua aplicação.
+
+04:47.839999999999975
+Ele vai baixar uma aplicação na sua máquina e você vai precisar também de uma conta na Docker.
+
+04:57.839999999999975
+Mas essa conta é gratuita, não tem nenhum custo, o próprio software também não tem nenhum custo.
+
+05:4.839999999999975
+Claro que eles fornecem uma versão Enterprise, se não for uma empresa.
+
+05:9.839999999999975
+Mas, no nosso caso aqui, baixar o docker.com já está mais do que ok essa versão gratuita mesmo.
+
+05:20.839999999999975
+E depois que você baixar e criar sua conta, a gente pode seguir de fato para os nossos códigos para fazer o deploy do HAG.
+
+05:31.839999999999975
+Então, bora lá!
+
+
+aula 
+Convertendo notebook e funções de load
+Commit da aula
+
+Neste resumo, explicamos como fazer o deploy de uma solução RAG a partir do código do SimpleRAG. Inicialmente, convertemos um notebook em um arquivo Python e organizamos o código em funções. Ajustamos o ambiente e criamos uma função para carregar dados, separar em chunks e salvar no VectorDB. Em seguida, modifiquei métodos para construir um prompt mais interessante e executei funções para capturar documentos relevantes. Também utilizei o método invoke para retornar o contexto ou relevantDocuments.
+
+
+Bom, galera, então, pra fazer esse deploy, a gente vai começar de um código que a gente já fez nas aulas anteriores, que é o código do SimpleHAG, o primeiro código que a gente fez, a gente vai estar usando ele aqui pra avançar e fazer um deploy de uma solução HAG.
+
+00:27
+Então, eu vou colar aqui tanto o notebook quanto o arquivo PDF que a gente usou naquela aula, tá bom? E a partir daqui a gente vai começar a construir a nossa aplicação API com o HAG.
+
+00:45
+O que a gente vai começar fazendo aqui, tá? Primeiramente, a gente vai converter esse notebook em um arquivo Python, tá bom? Então, a gente construiu aqui, a gente tem aqui um arquivo ipynb, que é o arquivo IPython notebook, e a gente vai transformar ele num arquivo Python.
+
+01:08
+A gente faz isso utilizando um comando do próprio notebook, né? Jupyter Notebook a gente executa o notebook, o comando que a gente vai estar executando aqui é o jupyter nbconvert --"toPython", então falando pra ele converter esse Jupyter em um arquivo Python, tá?
+
+01:29
+Coloca aqui no prompt, só pra não aparecer uma tagzinha de células, etc. E aí, o nome do notebook, solução. E aí, tá aí o nosso arquivo Python desse notebook. Eu vou até excluir o notebook, tá certo? E vou mudar aqui o nome de solução HAG para simpleHAG, só pra facilitar a gente depois.
+
+01:59
+Tá bom? Nós vamos estar transformando todo esse código separado em funções, tá? Pra gente poder tá seguindo com o nosso deploy como a gente explicou antes, beleza?
+
+02:12
+Então, primeiramente, nós vamos aqui fazer uma alteração nesse environment, tá? O que que a gente vai fazer? Nesse código, no momento, a gente tá falando assim, ó, a variável de ambiente é esse id aqui chumbado, tá?
+
+02:30
+Lá na cloud, a gente vai tá, na verdade, pegando justamente a variável de ambiente. Então, a gente vai falar que a OpenAPI key vai ser a variável de ambiente que eu vou colocar lá no ambiente da cloud. E depois, lá na cloud, a gente vai mostrar e vai dar pra ver certinho onde que entra isso, tá bom?
+
+02:49
+Depois eu vou fazer o load dos modelos, da mesma forma que a gente fez antes, e agora toda essa parte de construção do carregamento dos arquivos, a gente vai tá fazendo uma função pra isso.
+
+03:07
+Então, eu vou chamar de def load data e esses métodos aqui vão entrar como, é, vou por tudo aqui, tá? Opa, esses métodos vão tá entrando aqui como método da minha função de carregamento de dados, ok?
+
+03:34
+Bom, então vamos lá, a gente vai carregar o arquivo, a gente vai transformar, pegar esse arquivo e importar ele como pdf e depois carregar ele como páginas.
+
+03:49
+Separar em chunks, utilizando o método, primeiramente criando o método text splitter, utilizando essa função do lang chain, com esses parâmetros, chunk size, chunk overlap e etc, ok?
+
+04:09
+E aí de fato criar os chunks, ok? Beleza. E depois disso, a gente criava aqui ó, salvava no chroma db, fazia um persist e depois a gente carregava o chroma db e importava ele como retriever.
+
+04:29
+Nesse caso agora, a gente não precisa mais carregar de novo o chroma db, porque a gente vai fazer aqui na mesma função. E o db persist não é um método que é necessário mais, mas aí é por conta da atualização da biblioteca, tá?
+
+04:47
+Então eu vou tirar fora isso aqui também, tá bom? E aí a nossa função vai ficar, vou mudar aqui pra vector db, chroma from documents, uso chunks, o embed model que já foi definido lá em cima, e aí eu não quero que ele persista numa pasta física, tá bom?
+
+05:09
+E aí o retriever, tá certo? Vai ser o vector db como um retriever com um argumento de 3 arquivos, que o args é 3. E aí o meu return dessa função vai ser o próprio retriever, tá certo? Beleza? Legal.
+
+05:33
+Bom, é aqui que agora a gente vai fazer algumas mudanças pra usar outros métodos, tá? Que não são o loadQueueChain e também esse método de documentos e questions, tá bom?
+
+05:53
+A gente vai utilizar outros parâmetros pra poder tá construindo aqui um promptzinho mais interessante, tá bom? Beleza. Primeiramente, né, antes da gente ir pra essa parte, vamos supor aqui que eu executei essa função que vai carregar o arquivo, separar em chunks e salvar no vector db e retornar o vector db como um retriever, tá certo?
+
+06:24
+Depois disso, eu vou querer de fato executar essa função getRelevantDocuments, eu vou querer executar de fato a função que vai capturar os documentos relevantes, que ela tá sendo executada aqui, retriever.getRelevantDocuments, tá certo?
+
+06:47
+Que a gente executou, tava executando aqui direto nessa função askQuestion, tá certo? Então, esse cara aqui eu vou tirar pra fora e vai ser essa função que a gente tá criando, tá bom?
+
+07:01
+Então, o relevantDocuments, ele usa a question, tá certo? Para, ele vai antes executar essa função aqui, que vai retornar o retriever, então eu vou colocar aqui, loadData, retriever igual a loadData, ok?
+
+07:27
+Daí, ele vai utilizar o retriever, tá certo? Pra quê? Pra pegar os relevantDocuments, tá bom? E, utilizando a query, beleza?
+
+07:50
+Aqui, eu vou fazer uma mudança também, em vez de getRelevantDocuments, eu vou usar o invoke, que é um novo método na atualização da lib, tá?
+
+08:00
+return o context, tá? Ou o relevantDocuments, como a gente chamava antes, mas pode ser context aqui, ok?
+
+08:10
+Então, essa função vai fazer o quê? Vai pegar a question, vai executar a função de carregar o pdf, criar os chunks e retornar o retriever, e aí ela vai executar o retriever com a pergunta pra pegar os documentos
+
+
+aula
+Função response
+Commit da aula
+
+Neste trecho da aula, foi abordado o processo de ajustar a função question e a cadeia chain para criar um prompt com um template específico. Foi mencionado o uso do método prompt template e runnable sequence para criar a cadeia de execução. Além disso, foi explicado como passar o contexto e a pergunta para obter a resposta desejada. A importância de definir tudo como uma função encadeada para facilitar a execução foi ressaltada.
+
+Agora, vamos mexer nessa nossa função question e esse chain aqui a gente vai mudar depois, tá?
+
+00:08
+Vou até colocar ele mais pra baixo aqui.
+
+00:12
+O que que vai ser nossa função ask, tá?
+
+00:16
+Eu vou passar a question, eu vou passar o llm também, tá bom?
+
+00:22
+E aí a gente vai criar um template do prompt, assim como a gente fez nas outras aulas de HAG, nos outros métodos de HAG, tá bom?
+
+00:33
+Então eu vou colocar aqui, ó, você é um especialista em legislação e tecnologia.
+
+00:47
+Responda a pergunta, abaixo, utilizando o contexto informado, é, bom, é isso.
+
+01:03
+E aí eu vou vir aqui com o contexto, e aí vai ser o contexto e a query, vou pôr assim, pergunta, question, certo?
+
+01:23
+Esse é o nosso prompt aqui, template do prompt, ok?
+
+01:29
+Bom, e aí a gente vai estar usando o método lá em cima, que a gente vai ter que mudar na lib aqui,
+
+01:37
+que não vai ser mais esse método do chains, tá certo?
+
+01:42
+Vai ser o método do from language em core.prompt import prompt-template, ok?
+
+02:02
+E aí esse cara aqui que a gente vai estar usando aqui embaixo, o prompt vai ser igual a esse cara aqui, com alguns parâmetros.
+
+02:20
+Quais são os parâmetros? O input variables, que são as variáveis de input, que é o que?
+
+02:29
+O contexto e a question, certo?
+
+02:40
+Esse aqui já vai ir embora, tá certo?
+
+02:46
+E aqui também, depois a gente ajusta.
+
+02:51
+Então, o prompt é isso, com os input variables e o template, que é esse template aqui que a gente criou, ok?
+
+03:03
+Então esse vai ser o nosso prompt.
+
+03:06
+E aí a gente vai criar a nossa chain usando outro parâmetro novo, que a gente já usou em outras aulas,
+
+03:13
+que é o from language chain core.runnables import runnable sequence, ok?
+
+03:30
+Pra criar essa chain aqui, pra criar essa cadeia aqui embaixo.
+
+03:36
+Então, agora a nossa cadeia vai ser, vou chamar de sequence, igual a runnable sequence,
+
+03:46
+utilizando o prompt e o llm que foi passado pra cá, ok?
+
+03:58
+Beleza? Ok.
+
+04:00
+E agora a gente tem que, de fato, executar essa função aqui e receber a resposta.
+
+04:10
+Então o response disso aqui vai ser o que?
+
+04:16
+Essa sequência .invoke, e essa sequência precisa receber o que?
+
+04:25
+O contexto, tá certo?
+
+04:31
+Que é, vou deixar em branco aqui, vou pôr aqui variável, vou pôr aqui contexto mesmo.
+
+04:41
+E ela precisa receber a question, certo?
+
+04:48
+Que é, de fato, a question que veio aqui na hora que foi chamada essa função.
+
+04:54
+E o contexto, o que que é o contexto?
+
+04:57
+Eu não tenho ele aqui dentro da função.
+
+04:59
+O contexto é justamente a execução dessa função aqui, getRelevantDocuments.
+
+05:04
+Ele não retorna o context aqui, certo?
+
+05:07
+Vou até botar o context aqui.
+
+05:10
+Então, vou tirar o outro aqui pra ficar com o mesmo nome em todo lugar, pra ficar mais fácil.
+
+05:16
+Então, ele espera o context aqui.
+
+05:22
+Então, o context é o que?
+
+05:24
+É a execução dessa função, getRelevantDocuments, com a question.
+
+05:31
+Ok?
+
+05:33
+E aí, a gente vai estar passando o context aqui.
+
+05:37
+E o return, obviamente, vai ser a nossa resposta.
+
+05:44
+Ok?
+
+05:45
+Então, vamos lá.
+
+05:46
+Vamos de novo.
+
+05:47
+Isso aqui a gente já não usa mais.
+
+05:50
+Vamos ver aqui o que acontece.
+
+05:52
+Essa função que é a question, ela vai receber a pergunta, o llm, certo?
+
+05:58
+Vai se construir um template, de um prompt, que ele vai dizer,
+
+06:04
+vou ser especialista em digitalização de tecnologia,
+
+06:07
+vai receber o contexto e a própria pergunta, certo?
+
+06:11
+Aí, vou criar com o prompt template, o prompt, que vai ter o que?
+
+06:17
+O context e a question em cima desse template.
+
+06:21
+Perfeito.
+
+06:22
+Temos o meu prompt.
+
+06:23
+A sequência, a cadeia, que era o qhn, que agora a gente usa mais esses novos métodos,
+
+06:31
+é o runnableSequence do prompt, com o llm.
+
+06:37
+Então, esse é o prompt, esse é o modelo.
+
+06:39
+Ok?
+
+06:40
+E aí, quando eu vou executar essa cadeia, eu preciso passar as variáveis que ele espera,
+
+06:45
+que são essas aqui, que é o context e que é a pergunta.
+
+06:48
+Só que o context ainda não tenho.
+
+06:50
+De onde vem o context?
+
+06:52
+Da função getRelevantDocuments, né?
+
+06:55
+E o que que essa função faz?
+
+06:57
+Ela, antes de retornar ao contexto, ela executa o carregamento,
+
+07:02
+que é carregar o pdf, separar em chunks,
+
+07:06
+e traz os relevant documents baseado no retriever, baseado na pergunta.
+
+07:13
+E aí eu tenho o context e passo o context aqui na sequência.
+
+07:18
+E aí eu vou ter a minha resposta.
+
+07:20
+Tá certo?
+
+07:21
+Então, tudo isso foi pra melhorar um pouquinho aqui a função de cadeia,
+
+07:27
+usando esses outros métodos,
+
+07:29
+mas também definir tudo como uma função encadeadinha,
+
+07:33
+pra gente poder estar executando.
+
+07:36
+Ok?
+
+
+aula
+
+Função Lambda Handler
+Commit da aula
+
+Neste trecho da aula, é abordado o desenvolvimento de uma função específica para a AWS Lambda. A função lambda_handler é criada para executar a Lambda ao receber um evento, que neste caso é a query get('question'). Ao ser invocada, a função retorna um JSON com status code 200, contendo uma mensagem de "tarefa concluída". A função handler é responsável por processar o evento e gerar a resposta adequada, facilitando a interação com a Lambda.
+
+e aí agora vem uma parte que é específica da cloud
+
+00:3.72
+da AWS e da Lambda que a gente vai estar usando
+
+00:7.72
+eu vou criar uma função aqui que é o def
+
+00:10.4
+lambda
+
+00:11.56
+handler
+
+00:14.56
+o que que é isso?
+
+00:18.12
+context, esse context aqui não é a mesma coisa
+
+00:21.48
+não se confunda
+
+00:23.4
+o que que é isso?
+
+00:24.52
+é basicamente a função
+
+00:27.04
+que o meu Lambda
+
+00:28.8
+vai executar quando ela recebe um evento
+
+00:32.76
+e ela pode receber um contexto próprio dela junto, mas a gente só vai estar usando o exemplo
+
+00:37.16
+o evento
+
+00:38.08
+é que ele precisa estar parametrizado aqui
+
+00:42.84
+o que que é um evento?
+
+00:44.24
+quando a Lambda é invocada, ela é chamada, ela é executada
+
+00:48.68
+então eu vou chamar assim
+
+00:50.36
+a query
+
+00:51.6
+vai ser o evento
+
+00:53.24
+da Lambda
+
+00:54.64
+.get
+
+00:57.64
+question
+
+01:0.240000000000002
+então o que que isso quer dizer?
+
+01:2.039999999999999
+que quando alguém executar essa Lambda, eu vou pegar
+
+01:5.760000000000005
+dentro do evento o parâmetro question
+
+01:8.519999999999996
+e aí eu vou
+
+01:10.920000000000002
+fazer o meu response
+
+01:13.280000000000001
+ser igual a
+
+01:15.200000000000003
+a função ask
+
+01:17.799999999999997
+passando essa question
+
+01:21.959999999999994
+passando essa query
+
+01:23.959999999999994
+que é a question de fato
+
+01:27.72
+e o llm
+
+01:30.959999999999994
+e aí eu vou pegar o
+
+01:32.84
+content disso aqui
+
+01:37.84
+beleza, e aí
+
+01:38.92
+essa função
+
+01:40.400000000000006
+lambda
+
+01:41.72
+handler vai retornar
+
+01:43.64
+um JSON
+
+01:45.68000000000001
+pra quem quer que esteja chamando ela
+
+01:48.239999999999995
+com status code
+
+01:51.44
+de 200, tá bom?
+
+01:56.08
+headers
+
+01:58.72
+vou colocar aqui
+
+02:0.3199999999999932
+como
+
+02:03
+content
+
+02:4.680000000000007
+type
+
+02:8.879999999999995
+application
+
+02:10.240000000000009
+barra json
+
+02:14.52000000000001
+e aí um body
+
+02:17.19999999999999
+que de fato vai ter
+
+02:19.360000000000014
+json.dumps
+
+02:23.72
+vou criar aqui um método
+
+02:26.599999999999994
+é
+
+02:27.919999999999987
+vai ter um message
+
+02:30.039999999999992
+qual que é a mensagem
+
+02:32.44
+vou botar assim
+
+02:33.599999999999994
+tarefa
+
+02:35.75999999999999
+concluída
+
+02:39.31999999999999
+e de fato
+
+02:40.31999999999999
+os details
+
+02:43.24000000000001
+vai ser
+
+02:44.31999999999999
+o response aqui da minha função
+
+02:49.03999999999999
+é, é preciso importar o json aqui
+
+02:55.400000000000006
+beleza
+
+02:56.28
+então assim, o que é essa função
+
+02:58.19999999999999
+handler?
+
+02:59.03999999999999
+ela quando a lambda for chamada pra algum evento
+
+03:3.1999999999999886
+eu vou pegar nesse evento
+
+03:4.800000000000011
+a question
+
+03:5.8799999999999955
+e vou executar a função ask
+
+03:8.719999999999999
+que vai executar
+
+03:10.159999999999997
+o relevant document que vai executar o anterior
+
+03:13.159999999999997
+vai desencadear essas minhas funções
+
+03:16.28
+e aí
+
+03:17.319999999999993
+depois de
+
+03:18.400000000000006
+coletado o response ele vai retornar aqui
+
+03:22.319999999999993
+um return
+
+03:23.560000000000002
+com status code 500, 200
+
+03:26.360000000000014
+o content type application json e um body aqui
+
+03:30.400000000000006
+é que contém
+
+03:31.72
+uma mensagem de que foi concluída
+
+03:35.400000000000006
+tarefa concluída com sucesso
+
+03:38.599999999999994
+um response aqui
+
+03:40.72
+poderia criar
+
+03:42.52000000000001
+é, outras
+
+03:44.120000000000005
+mensagens de erro aqui né, etc mas
+
+03:47.639999999999986
+pra facilitar aqui o nosso
+
+03:49.56
+o nosso caso prático vamos deixar assim mesmo
+
+
+
+aula
+Arquivos Requirements e Dockerfile
+Commit da aula
+
+Neste resumo, abordo a criação de um container Docker para deploy de uma Lambda Function na AWS. Inicialmente, é criado um arquivo requirements.txt com as bibliotecas necessárias. Em seguida, é elaborado um Dockerfile com as configurações para o Docker. Após a construção do Dockerfile, é feito o build do container com as instruções necessárias. Ao final, a imagem Docker é construída com sucesso, pronta para ser executada.
+
+
+Como a gente falou antes, a gente vai transformar todo esse código em um container docker
+
+00:8.68
+e mandar para o ICR do registry, que vai ser usado para deployar a Lambda Function.
+
+00:15.04
+Então, o código já está pronto para ser uma Lambda Function, tem ali a nossa função LambdaHandler,
+
+00:22.64
+mas falta agora fazer o container, levar para AWS no ICR e depois fazer o deploy do Lambda Function e aí do ALB como API, tá certo?
+
+00:36.88
+Então, vamos lá. O que a gente vai primeiro começar a construir?
+
+00:40.88
+O nosso container, ele é um software único, que contém o código que vai ser executado,
+
+00:51.04
+as configurações e as bibliotecas que são necessárias para esse código rodar.
+
+00:58.24
+Então, a gente tem que criar aqui primeiro um arquivo, que a gente chama de requirements.txt,
+
+01:7.359999999999999
+que vai conter todas as bibliotecas aqui para serem instaladas.
+
+01:13.36
+Não conter a biblioteca, mas ter explícito aqui quais são as bibliotecas que são necessárias para que o container use esse arquivo para fazer as instalações das bibliotecas necessárias, tá certo?
+
+01:28.799999999999997
+Então, text-splitters, OpenAI, LinkedIn-OpenAI, LinkedIn-Community, LinkedIn-Core, ok?
+
+01:42.31999999999999
+A gente importou também, em outro momento, o ChromaDB e o PyPDF, tá bom?
+
+01:51.84
+Lá na aula passada a gente precisou instalar essas libs para que essas funções aqui funcionasse, tá certo?
+
+01:59.68000000000001
+Beleza?
+
+02:0.7999999999999972
+Só que quando a gente instala essas bibliotecas, a gente não roda pip install linkedin-underline-text-splitters-underline-OpenAI.
+
+02:11.680000000000007
+A gente instala no pip install com o traço, no lugar do underline ali, e é exatamente isso que a gente vai, a gente precisa colocar para rodar aqui.
+
+02:22.960000000000008
+Então, mude todos os underlines, pode até usar aqui o, eu vou usar o find-substitute aqui por traço, e beleza.
+
+02:36.56
+Tá aí o nosso documento txt, tá bom?
+
+02:40.639999999999986
+Que é o requirements.txt, que vai de fato instalar todas essas libs, ah, falta também o linkedin, né, o próprio linkedin.
+
+02:50.16
+Que vai instalar essas bibliotecas para a gente poder estar funcionando o nosso container, beleza?
+
+02:59.44
+Ok.
+
+03:0.960000000000008
+Feito o requirements.txt, aí a gente vai criar um arquivo que se chama dockerfile, que é as configurações necessárias para que o docker entenda o que precisa ser executado,
+
+03:15.840000000000003
+desde qual que é a linguagem desse código, qual que é, por exemplo, as funções, os arquivos que eu preciso importar, que estão aqui nessa pasta,
+
+03:28.319999999999993
+e compilar o nosso código e tornar ele executável, tá bom?
+
+03:34.80000000000001
+Então, vamos lá.
+
+03:36.80000000000001
+Primeiro ponto.
+
+03:39.75999999999999
+Eu vou colocar um comentário aqui, tá, só pra gente ir se achando, então a gente vai usar a imagem base da AWS para Python 3.12, tá certo?
+
+03:53.75999999999999
+É a imagem que o Python 3.12 é o recomendado pela AWS lá quando for usar o lambda, tá, então a gente vai usar essa imagem.
+
+04:3.759999999999991
+E a gente vai por aqui ó, from public.ecr, lembra que o ecr é o registro de imagens lá da AWS?
+
+04:14.719999999999999
+Que eu estou falando assim ó, lá do ecr public da AWS, pega a imagem do lambda de Python 3.12, ok?
+
+04:28.720000000000027
+Tá certo?
+
+04:30.720000000000027
+Então, primeiramente a gente está acertando aqui pra ele usar a imagem do Python 3.12.
+
+04:36.72000000000003
+Beleza?
+
+04:38.72000000000003
+Depois, a gente tem uma parte que é mais específica do docker, que é buildar essential compiler and tools,
+
+04:54.72000000000003
+que é instalar e fazer o build de funções essenciais do docker, tá?
+
+05:0.7200000000000273
+Então, aqui não precisa se preocupar tanto, tá?
+
+05:2.7200000000000273
+MicroDNF, update, só pode usar o meu código aí mesmo, imicrodnf install menos y gcc traço c mais mais make, ok?
+
+05:24.720000000000027
+Pra ele de fato compilar, ok?
+
+05:28.720000000000027
+Depois disso, a gente vai copiar o requirements file.
+
+05:36.72000000000003
+Vamos copiar vários arquivos aqui primeiro.
+
+05:38.72000000000003
+Mas vamos primeiro copiar o requirements.txt file.
+
+05:44.72000000000003
+Então, antes de eu instalar as bibliotecas, eu preciso copiar esse arquivo txt, tá?
+
+05:52.72000000000003
+Pra que eu tenha ele de fato, vamos dizer assim, na mão pra ser executado, tá bom?
+
+06:0.7200000000000273
+Então, faz o copy e depois eu vou executar ele.
+
+06:2.7200000000000273
+Aqui, eu vou colocar uma outra notação do lambda, tá?
+
+06:12.720000000000027
+Que é pra informar, isso aqui é uma tarefa root.
+
+06:20.720000000000027
+Então, isso aqui é essencial pra que a gente consiga executar essa lambda.
+
+06:26.720000000000027
+Ela tem que ser executada ali na raiz, antes mesmo de tudo acontecer, tá bom?
+
+06:36.72000000000003
+E aí depois, de fato, install delibs in requirements.txt file.
+
+06:48.72000000000003
+E aí, de fato, a gente vai fazer o run aqui do que? pip install menos r requirements.
+
+06:56.72000000000003
+E aí, ele vai rodar esse comando aqui, certo? .txt
+
+07:0.7200000000000273
+E vai instalar todas as libs que estão aqui dentro, ok?
+
+07:5.720000000000027
+Tá certo?
+
+07:7.720000000000027
+Que mais que a gente precisa levar e compilar no nosso container?
+
+07:12.720000000000027
+Se a gente tiver que copiar esse arquivo requirements.txt, a gente também tem que copiar o arquivo pdf
+
+07:20.720000000000027
+que vai ser essencial pro nosso código funcionar, que afinal a gente está importando ele como link do arquivo, tá certo?
+
+07:29.720000000000027
+Então, copy pdf file, ok?
+
+07:37.72000000000003
+Então, opa, copy, tá certo?
+
+07:42.72000000000003
+O nome do arquivo, e aí eu vou falar que também é uma função root e vou colocar barra o nome do arquivo.
+
+07:51.72000000000003
+Esse vai ser o caminho onde ele vai ficar e qual o nome, tá certo?
+
+07:55.72000000000003
+Basicamente isso.
+
+07:57.72000000000003
+Legal.
+
+07:58.72000000000003
+Que mais que a gente precisa copiar aqui?
+
+08:1.7200000000000273
+A gente precisa copiar, de fato, o código da minha função.
+
+08:5.720000000000027
+O código principal aqui, tá certo?
+
+08:8.720000000000027
+Pra ele poder executar.
+
+08:10.720000000000027
+Então, copy the function code.
+
+08:14.720000000000027
+Copy.
+
+08:17.720000000000027
+Aí o nome do meu arquivo, que é o código principal ali, o meu script, e também é uma task root, ok?
+
+08:29.720000000000027
+E aí agora, de novo, setar algumas permissions pra fazer esse arquivo ser executado.
+
+08:42.72000000000003
+Ok?
+
+08:43.72000000000003
+Então, vamos lá.
+
+08:46.72000000000003
+run chmod mais x simplereg.py
+
+08:54.72000000000003
+Certo?
+
+08:56.72000000000003
+E por final, eu vou dizer aqui que, eu vou falar que o meu cmd é o que?
+
+09:5.720000000000027
+É a minha função handler lambda handler.
+
+09:10.720000000000027
+Ou seja, quando o meu container for, algum evento, alguma coisa, chamar o meu container,
+
+09:16.720000000000027
+ele vai executar essa função aqui, lambda handler, tá?
+
+09:21.720000000000027
+Então, a gente vai colocar aqui, cmd lambda handler e avisar que ela está dentro,
+
+09:29.720000000000027
+é a função lambda handler, mas que está dentro do simplereg, tá?
+
+09:34.72000000000003
+Deixa eu pôr entre aspas duplas.
+
+09:36.72000000000003
+E aqui é dentro do simplereg.
+
+09:39.72000000000003
+Simplereg.lambdahandler
+
+09:43.72000000000003
+Tá certo?
+
+09:44.72000000000003
+Então, o nosso arquivo docker já está pronto, ok?
+
+09:50.72000000000003
+Agora, a gente vai buildar ele de fato, tá bom?
+
+09:54.72000000000003
+Como que a gente vai executar isso?
+
+09:55.72000000000003
+Primeiro, você tem que estar com o seu container aberto, tá?
+
+09:58.72000000000003
+Importante que você tem que estar com o docker desktop aberto.
+
+10:3.7200000000000273
+Não tem nenhuma imagem lá, como a gente viu antes.
+
+10:6.720000000000027
+A gente vai buildar aqui, docker build, tá certo?
+
+10:10.720000000000027
+--platform.
+
+10:12.720000000000027
+Então, eu vou passar aqui um parâmetro de plataforma,
+
+10:16.720000000000027
+pra informar qual que é a plataforma que eu quero que ele faça o deploy.
+
+10:20.720000000000027
+E isso a gente vai ver lá na lambda, na cloud, o porquê.
+
+10:25.720000000000027
+Linux x86-64-t simplereg.
+
+10:33.72000000000003
+Esse é o nome da minha imagem.
+
+10:35.72000000000003
+Espaço ponto pra buildar com tudo que a gente tem aqui dentro, tá certo?
+
+10:39.72000000000003
+E aí ele vai construir o build.
+
+10:42.72000000000003
+Opa!
+
+10:44.72000000000003
+Acho que eu escrevi alguma coisa errada.
+
+10:48.72000000000003
+Escrevi lambda, né?
+
+10:52.72000000000003
+Então, ele não encontrou o recurso pra buildar.
+
+10:55.72000000000003
+E agora vamos, de fato, executar.
+
+11:3.7200000000000273
+A gente vê ele aqui, né, instalando todas as bibliotecas do requirements.txt
+
+11:18.720000000000027
+e suas dependências também, né?
+
+11:20.720000000000027
+Não só as que estão ali, mas as dependências que elas possuem.
+
+11:24.720000000000027
+E aí está.
+
+11:28.720000000000027
+Buildou a nossa imagem.
+
+11:30.720000000000027
+Se a gente for lá no docker,
+
+11:33.72000000000003
+aqui no docker a gente vê que tem uma imagem buildada agora, single-reg.
+
+11:39.72000000000003
+Não está rodando aqui no container, mas a gente pode executar ele.
+
+11:43.72000000000003
+Dá o play aqui pra executar, etc.
+
+11:46.72000000000003
+Mas temos a nossa imagem.
+
+
+
+aula
+Configuração do AWS CLI
+Neste resumo, abordamos a configuração da AWS CLI para integrar com a nuvem. Explicamos como baixar e instalar a AWS CLI, configurar as credenciais de acesso na AWS, escolher a região de serviço e finalizar a configuração. Destacamos a importância da AWS CLI para executar comandos e se conectar à plataforma da nuvem. Ao final, ressaltamos que a configuração estará completa após seguir os passos mencionados.
+
+Bom, vamos lá galera, agora a parte que falta é justamente a parte da Cloud, então voltando
+
+00:10.6
+aqui para a nossa imagem, agora que a gente tem a imagem em DOC, a gente vai levar ela
+
+00:16
+primeiro para o ICR Registry, para depois usar no Lambda e aí expor como API pelo ALB.
+
+00:23.64
+Então a primeira parte é levar para o ICR Registry.
+
+00:27.04
+E uma pequena parte antes de ir para o ICR, que é pegar uma configuraçãozinha aqui
+
+00:34.4
+para a gente poder estar fazendo isso via terminal, tá bom?
+
+00:38.4
+Então primeiramente você vai ter que baixar a AWS CLI, ok, esse link aqui e você vai
+
+00:46.6
+conseguir fazer a instalação do AWS CLI, opa, não é o Usage, AWS CLI Store, aqui
+
+00:59.56
+no segundo link, ok?
+
+01:2.6000000000000014
+E aí você vai ter aqui as instruções para instalar no Linux, no macOS, tá bom?
+
+01:8.439999999999998
+Então no macOS aqui tem a linha de comando, que eu posso rodar, que foi o que eu fiz,
+
+01:16.319999999999993
+e do Windows também, tá bom?
+
+01:18.599999999999994
+Então executar aqui o passo a passo, executando as linhas de comando e você vai ter o AWS
+
+01:25.439999999999998
+CLI rodando na sua máquina, tá bom?
+
+01:28.439999999999998
+Pra que que é o AWS CLI?
+
+01:30.480000000000004
+Pra que a gente possa estar aqui no nosso comando executando o comando AWS e ir se conectando
+
+01:39.760000000000005
+à plataforma da cloud, então, AWS-version, opa, vai aparecer aqui que eu tenho instalado
+
+01:48
+o AWS CLI, ok?
+
+01:51.480000000000004
+Beleza?
+
+01:52.480000000000004
+Show!
+
+01:53.480000000000004
+Então, instalado o AWS CLI, de novo, AWS CLI, Command Line Interface, aqui, Install,
+
+02:1.480000000000004
+você vai instalar a sua versão.
+
+02:3.480000000000004
+A gente vai precisar configurar esse cara, opa, aqui.
+
+02:9.47999999999999
+Então, de novo, AWS CLI, segundo link aqui, Install, e tem o passo a passo para os comandos
+
+02:21.47999999999999
+para você executar no seu terminal, dependendo da sua plataforma, tá bom?
+
+02:26.47999999999999
+Finalizada a sua configuração, tá, você vai, a gente vai precisar configurar esse
+
+02:36.47999999999999
+CLI, tá bom?
+
+02:38.47999999999999
+Que é utilizando o método AWS Configure.
+
+02:45.47999999999999
+No meu caso, você já vai ver que tem aqui uns access keys e umas regiões, umas informações.
+
+02:52.47999999999999
+No caso, no teu, se não for configurado ainda, vai estar tudo como none, igual esse último
+
+02:57.47999999999999
+aqui.
+
+02:58.47999999999999
+Mas eu vou te ensinar a configurar também, tá bom?
+
+03:2.4799999999999898
+Então, vamos lá, AWS Configure, tá, e vamos, ele vai pedir primeiro um AWS Key ID,
+
+03:12.47999999999999
+e a gente vai lá para a Cloud para encontrar esse cara primeiro.
+
+03:17.47999999999999
+A gente vai procurar um serviço que se chama IAM, ok?
+
+03:21.47999999999999
+Ao clicar nele, você vai ter um usuário, provavelmente, no meu caso eu tenho vários
+
+03:27.47999999999999
+porque minha conta eu já utilizo há mais tempo, eu vou em Users, aí você vai achar
+
+03:33.47999999999999
+o seu usuário, tá bom?
+
+03:35.47999999999999
+E no seu usuário, em Security Credentials, você vai descer um pouquinho para baixo,
+
+03:41.47999999999999
+e vai ter aqui, ó, Access Key, beleza?
+
+03:44.47999999999999
+Eu vou deletar minha Access Key aqui, delete, primeiro tem que desativar e depois deletar.
+
+03:54.47999999999999
+Eu vou deletar ela aqui para eu fazer uma com vocês, tá bom?
+
+03:58.47999999999999
+Então, vamos criar uma Access Key, no teu caso não vai ter nenhuma, aí vai ser, quais
+
+04:4.47999999999999
+opções que temos?
+
+04:6.47999999999999
+No nosso caso, a gente vai se usar, tem várias opções aqui, mas eu quero usar para um
+
+04:11.47999999999999
+Command Line Interface, que é o AWS CLI, Entendo e Next.
+
+04:17.480000000000018
+Vou colocar uma tag aqui, é opcional, mas, enfim, vou criar essa Access Key.
+
+04:24.480000000000018
+Criei a Access Key.
+
+04:26.480000000000018
+Nessa página, ó, eu tenho a Access Key, vou copiar, vou voltar lá para o terminal,
+
+04:32.48000000000002
+que é o que ele está pedindo agora, Access Key ID.
+
+04:36.48000000000002
+Colei e dei Enter.
+
+04:38.48000000000002
+Agora ele pede o Secret Access Key, que está justamente aqui do lado, certo?
+
+04:47.48000000000002
+Então, vou copiar também, ok?
+
+04:50.48000000000002
+Vou voltar lá para o meu terminal e vou colar ele aqui, show.
+
+04:56.48000000000002
+E aí ele pede a região, tá bom?
+
+04:59.48000000000002
+O que é essa região?
+
+05:1.4800000000000182
+A AWS, ela fornece os seus serviços em várias regiões.
+
+05:7.480000000000018
+O IAM é Global, mas tem várias regiões.
+
+05:11.480000000000018
+Eu estou utilizando a US East, por uma questão de que eu sei que lá, nessa região, tem
+
+05:19.480000000000018
+todos os serviços que a AWS fornece.
+
+05:23.480000000000018
+Em algumas regiões tem menos serviços.
+
+05:26.480000000000018
+Mas, uma outra muito boa é a de São Paulo, é o mainframe, a infraestrutura que fica
+
+05:32.48000000000002
+aqui em São Paulo, não é um mainframe só, são alguns, porque tem redundância e uma
+
+05:37.48000000000002
+série de questões, mas é uma ótima opção também.
+
+05:42.48000000000002
+Eu estou usando a AWS, o US East 2, tá?
+
+05:47.48000000000002
+Então, vou copiar aqui esse endpoint.
+
+05:50.48000000000002
+Você pode criar onde quiser, só fique atento nos próximos serviços, tá?
+
+05:55.48000000000002
+Eu vou copiar esse, e vou ir lá no meu terminal de novo, e vou coloquer, e foi.
+
+06:5.480000000000018
+Agora, com default output format, pode deixar anônimo mesmo e dar um enter, ok?
+
+06:12.480000000000018
+Então, agora no seu AWS configure, provavelmente ele já vai aparecer preenchido essas informações,
+
+06:19.480000000000018
+com exceção da última.
+
+06:21.480000000000018
+Então, estamos configurados na integração com a AWS.
+
+
+aula
+
+Push da imagem Docker para AWS ECR
+Neste vídeo, foi demonstrado como criar um repositório no ECR (Elastic Container Registry) da AWS e fazer o push de uma imagem Docker para esse repositório. O Daniel mostrou passo a passo como autenticar na AWS, criar uma tag para a imagem e realizar o push para o ECR. Ao final, a imagem foi enviada com sucesso para o repositório.
+
+agora vamos começar de fato a criar a nossa estrutura. O primeiro carinha lá é
+
+00:8.4
+o ECR, Elastic Container Registry, que é a imagem onde vai ter... eu já tenho um
+
+00:15.28
+repositório aqui, mas no seu caso não vai ter. A gente vai em Create Repositório
+
+00:20.64
+o meu repositório, o nome vou chamar de SimpleReg, mutável, encryption pode
+
+00:29
+deixar essa mesma, que é o standard, e vamos criar. Beleza, ele criou o
+
+00:35.08
+repositório, mas não tem nenhuma imagem aqui dentro, certo? Se a gente clicar nesse
+
+00:41.08
+botão aqui, View Push Commands, ele vai gerar pra gente um passo a passo de como
+
+00:47.2
+fazer o push da nossa imagem docker pra cá, que é justamente o que a gente quer
+
+00:52.52
+fazer aqui, né? Pegar essa imagem docker que a gente construiu, o buildou na
+
+00:56.84
+nossa máquina, e levar pro ECR Registry. Então, a AWS nos dá esse passo a passo.
+
+01:3.1199999999999974
+Você pode seguir o do Windows, ou pode seguir o MacOS barra Linux, que é o
+
+01:8.599999999999994
+meu caso. Então, o primeiro passo é se autenticar na AWS e na sua região. Qual
+
+01:18.120000000000005
+região? Na região e nesse repositório que a gente criou. Então, View Push
+
+01:23.599999999999994
+Commands, até ele aqui falar a região, e ele fala o ID do repositório que a
+
+01:29.519999999999996
+gente criou, tá certo? Vou copiar esse primeiro cara aqui, e vamos lá pro
+
+01:34.2
+terminal. Esse primeiro comando só vai funcionar se você já
+
+01:40.16
+tiver configurado o seu CLI, tá bom? E for na mesma região, UST2, que você
+
+01:47.879999999999995
+criou o ECR, tá bom? Beleza, então, login com sucesso, tá?
+
+01:58.56
+Só pra voltar aqui, eu entrei no ECR aqui buscando, certo? E eu estou na
+
+02:6.680000000000007
+opção que eu tinha configurado. Se eu tiver na USAL, em São Paulo, por
+
+02:13.919999999999987
+exemplo, ok? E criar um repositório aqui, muito
+
+02:20.039999999999992
+provavelmente ele não vai conseguir se achar, porque eu fiz o configure, o
+
+02:25.159999999999997
+configure lá da AWS para US-IST em Ohio, US-IST2, tá ok? Então, ECR, vou voltar aqui onde a gente
+
+02:38.08000000000001
+estava, simple reg, View Push Commands. Então, executei esse primeiro aqui, opa, esse
+
+02:47.52000000000001
+primeiro no Windows, esse primeiro aqui também. O segundo comando que ele fala,
+
+02:53.52000000000001
+docker build-t simple reg . Esse comando a gente já executou, não exatamente
+
+03:1.4399999999999977
+assim, a gente colocou o platform, né? Mas a gente já buildou a nossa imagem, então a gente não
+
+03:6.960000000000008
+precisa executar esse segundo. Mesma coisa para o Windows, docker build-t, a gente já
+
+03:11.800000000000011
+fez isso. Então, a gente vai para a próxima parte, que é fazer o passo 3 aqui.
+
+03:18.24000000000001
+Então, é o docker tag, vou copiar esse comando, e feito, tá bom?
+
+03:26.840000000000003
+O que esse cara faz? Ele cria uma tag, ele fala, ó, a imagem simple reg, latest, a
+
+03:33.08000000000001
+última imagem simple reg, tagueia, né? E coloca ela direcionada para esse repositório,
+
+03:40.879999999999995
+o repositório do ECR, barra simple reg latest, lá vai chamar com o mesmo nome
+
+03:47.96000000000001
+também, beleza? E por final a gente faz o push, que é, faz o push de fato para aquele
+
+03:55.120000000000005
+cara lá, para esse repositório do ECR, tá bom? Então, deixa eu copiar o 4, então,
+
+04:2.960000000000008
+fizemos o 1, o 3 e o 4, o 2 a gente já tinha feito, né? Vamos lá para o, faz aqui o 3, e aí ele
+
+04:16.600000000000023
+começa a fazer o push. E aí você vê aqui que ele está empurrando cada uma das
+
+04:21.519999999999982
+camadas que ele construiu do docker aqui para a gente, tá bom? E aí, já assim que
+
+04:28.360000000000014
+terminar, a gente vai ver isso lá na cloud, no ECR. Push finalizado, tá certo?
+
+04:34.39999999999998
+Se a gente voltar aqui para a cloud, vou dar um refresh aqui, e tá aqui a nossa
+
+04:42.51999999999998
+imagem, certo? Subiu aqui a imagem, tag da imagem é o latest, né? Que a gente
+
+04:49.920000000000016
+colocou, e legal.
+
+
+aula
+
+Lambda function
+
+agora a gente vai para o lambda
+
+00:4.48
+digita lambda aí
+
+00:6.08
+abre ele aqui
+
+00:8.76
+eu já tenho algumas funções lambda
+
+00:10.68
+de novo
+
+00:11.72
+na mesma região isto e o s2
+
+00:14.98
+vou criar uma função
+
+00:16.96
+no seu caso talvez não tenha nenhuma
+
+00:18.88
+então create function
+
+00:20.68
+a gente pode criar um lambda do zero, selecionar o runtime e construir o nosso
+
+00:25.16
+próprio código
+
+00:26.88
+mas no nosso caso a gente quer usar
+
+00:29
+um container image
+
+00:31.12
+a gente clica aqui em container image, o nome eu vou dar de
+
+00:35.56
+não precisa ser o mesmo nome, mas eu vou chamar de simple reg
+
+00:39.24
+e a imagem, eu vou aqui em browser image
+
+00:43.04
+selecionar repositório, o nosso repositório é o repositório single reg
+
+00:47.28
+e ele só tem uma imagem lá que é a latest
+
+00:49.8
+eu vou selecionar essa imagem
+
+00:52.8
+e aqui a arquitetura
+
+00:54.88
+do lambda, lembra que a gente usou isso pra criar, pra buildar lá
+
+00:59.96
+por isso que a gente fez isso naquele momento
+
+01:2.6400000000000006
+pra estar com
+
+01:4.400000000000006
+é
+
+01:5.760000000000005
+é
+
+01:07
+com a mesma arquitetura que o lambda
+
+01:9.719999999999999
+que a gente iria executar no lambda
+
+01:12.079999999999998
+vou dar um create function
+
+01:14.159999999999997
+e aí
+
+01:15.159999999999997
+ele já vai começar
+
+01:17.560000000000002
+a criar
+
+01:18.799999999999997
+a nossa função
+
+01:21.239999999999995
+tá certo?
+
+01:26.799999999999997
+tá criando a função aqui, o creating function, enquanto isso
+
+01:30.680000000000007
+a gente vai fazer alguns ajustezinhos aqui
+
+01:33.36
+principalmente na configuração
+
+01:36.31999999999999
+primeiro ajuste, em general configuration, ele tem um timeout de 3 segundos
+
+01:41.599999999999994
+a gente sabe que a nossa aplicação leva mais que 3 segundos pra executar
+
+01:46.2
+então eu vou mudar aqui, vou botar 10 minutos
+
+01:48.8
+só pra gente garantir que
+
+01:50.879999999999995
+vai ter um retorno
+
+01:52.44
+no tempo certo
+
+01:54.480000000000004
+e dar o save
+
+01:57.08
+outra coisa que a gente precisa mudar aqui
+
+01:59.599999999999994
+na nossa
+
+02:1.7199999999999989
+na nossa configuração
+
+02:4.319999999999993
+quando a gente fez o novo código
+
+02:07
+lembra que a gente
+
+02:8.960000000000008
+tirou a chave de API
+
+02:11.080000000000013
+daqui
+
+02:11.919999999999987
+e falou, a chave do OpenAPI aqui
+
+02:15.599999999999994
+é uma chave de ambiente
+
+02:18.72
+que tá lá
+
+02:20.439999999999998
+no ambiente, onde esse código vai estar sendo executado
+
+02:24
+onde que é esse ambiente?
+
+02:25.24000000000001
+é no lambda
+
+02:26.439999999999998
+então a gente tem que criar essa chave de ambiente lá
+
+02:29.439999999999998
+eu vou copiar aqui o nome dela, OpenAPI, OpenAIUnderlineAPIKey
+
+02:34.84
+tá bom?
+
+02:35.96000000000001
+e a gente vai lá pra
+
+02:37.72
+cloud e aqui ó
+
+02:39.68000000000001
+no configuration tem um environment variables
+
+02:43.03999999999999
+exatamente isso que a gente precisa criar aqui
+
+02:45.400000000000006
+adicionar uma variável de ambiente
+
+02:48.96000000000001
+o key é esse e o value é a sua chave de API
+
+02:53.599999999999994
+da OpenAPI key
+
+02:56.28
+lembrando que a gente pega isso lá no platform.openai
+
+03:0.960000000000008
+eu vou até entrar aqui porque
+
+03:3.4399999999999977
+eu não lembro mais da minha chave, vou criar
+
+03:6.719999999999999
+vou excluir aqui e criar uma nova
+
+03:9.159999999999997
+então vou colocar aqui
+
+03:10.840000000000003
+é docker
+
+03:12.52000000000001
+vou botar lambda aqui
+
+03:24.400000000000006
+ok, copiei minha chave e vou lá no
+
+03:27.400000000000006
+environment, vou colocar ela aqui e dar um save
+
+03:31.24000000000001
+são esses dois pontos que a gente precisa mexer aqui na
+
+03:35
+configuração
+
+03:38.639999999999986
+agora eu quero ver se essa lambda de fato está executando o meu código
+
+03:42.639999999999986
+corretamente
+
+03:43.879999999999995
+então eu vim aqui em teste
+
+03:45.72
+então o teste
+
+03:47.28
+testeEvent vai fazer um evento
+
+03:49.879999999999995
+de teste no meu código
+
+03:52.80000000000001
+e aí
+
+03:53.599999999999994
+vamos voltar aqui para o código rapidamente
+
+03:58
+quando
+
+03:59.03999999999999
+cadê minha função lambdaHandler?
+
+04:0.4399999999999977
+quando executar um evento ele vai pegar o parâmetro
+
+04:4.840000000000003
+getQuestion
+
+04:6.360000000000014
+então ele vai pegar dentro do evento o parâmetro question
+
+04:9.680000000000007
+e vai usar esse parâmetro para executar todo o meu código
+
+04:15.400000000000006
+eu vou criar um teste aqui, vou chamar de teste
+
+04:17.879999999999995
+vou colocar correto
+
+04:20.19999999999999
+testeCerto
+
+04:23.75999999999999
+para que
+
+04:24.920000000000016
+depois eu lembre que esse é um teste que a ideia era para dar certo
+
+04:28.439999999999998
+depois a gente pode colocar um teste errado também
+
+04:30.519999999999982
+ele precisa de um parâmetro question
+
+04:32.80000000000001
+no evento
+
+04:35.31999999999999
+e eu vou colocar aqui que a question é
+
+04:37.51999999999998
+qual os riscos
+
+04:40.160000000000025
+da legislação
+
+04:43.80000000000001
+para a minha empresa
+
+04:46.95999999999998
+salvar
+
+04:49.95999999999998
+e executar o teste
+
+04:57.56
+e aí o teste deu sucesso
+
+05:3.839999999999975
+quando a gente olha os logs ele retornou
+
+05:6.240000000000009
+ali o JSON que a gente colocou no return
+
+05:10.439999999999998
+da resposta
+
+05:12.480000000000018
+no return aqui do
+
+05:14.95999999999998
+do nosso código
+
+05:17.279999999999973
+para ele retornar status code
+
+05:20.19999999999999
+um body com a mensagem tarefa concluída e o response
+
+05:24.560000000000002
+é exatamente isso que ele retornou aqui
+
+05:27.04000000000002
+pra gente, tá certo?
+
+05:29.600000000000023
+legal
+
+05:30.399999999999977
+claro que aí a gente precisa fazer
+
+05:33.75999999999999
+uma atuação aqui de UTF-8 mas a resposta
+
+05:38.39999999999998
+ela veio
+
+05:39.48000000000002
+corretamente
+
+
+aula
+
+
+Configurando API com ALB (EC2)
+Exponha sua função Lambda como API usando o Application Load Balancer (ALB) na AWS. Configure o ALB, crie um Target Group para a Lambda e defina as regras de escuta para acesso HTTP, garantindo a acessibilidade da sua API.
+
+fizemos a parte de construir o container, levar para o ICR Registry e
+
+00:5.36
+deployar como a função Lambda e testar. Agora a gente vai expor ela como uma API
+
+00:11.2
+no Lambda, no ELB, desculpa. Então vamos lá buscar o ALB, se a gente buscar por ALB
+
+00:22
+ele dá aqui o IC2, se a gente ver com o load balances, aqui ele é uma feature
+
+00:29.76
+do IC2, então no fundo o ALB ele é um IC2, mas a gente cria ele aqui dentro do
+
+00:39.08
+IC2, tá bom? Se a gente vier direto no IC2 aqui, ele aparece todas as funcionalidades do IC2,
+
+00:45.76
+se descendo do lado esquerdo tem aqui o load balances, e é exatamente aqui que a gente vai
+
+00:50.04
+estar criando um carinha. Então vamos criar um load balances e aí temos
+
+00:54.96
+alguns formatos, temos o Gateway Load Balance, Network Load Balance e
+
+01:2.200000000000003
+Application Load Balance. Se a gente olhar para o primeiro aqui,
+
+01:6.719999999999999
+Choose an Application Load Balance quando você precisa de uma feature flexível
+
+01:12.200000000000003
+para receber HTTP e HTTPS e aí conectar com outras infraestruturas incluindo
+
+01:20.959999999999994
+microserviços e containers, que é o nosso caso até no desenho a gente vê
+
+01:25.200000000000003
+que o HTTPS indo para o Lambda e é exatamente isso que a gente quer.
+
+01:30.400000000000006
+Então de novo, deixa eu voltar aqui, então load balances e vamos criar um
+
+01:39.36
+load balances, Create Load Balancer, Application Load Balancer conforme
+
+01:43.959999999999994
+explicado. Vou chamar aqui de Simple Rug ELB, Internet Facing IPv4, que é o que
+
+01:55.480000000000004
+nós queremos, vou selecionar aqui todas as Availability Zones, Security Group pode ser
+
+02:3.280000000000001
+esse default, HTTP ou HTTPS, mas vamos seguir com HTTP e é aqui ó, Select Target
+
+02:11.199999999999989
+Group, nesse Target Group que a gente vai apontar para a Lambda Function que a gente
+
+02:15.840000000000003
+criou. Então vou clicar aqui em Create Target Group, ele abriu uma nova página e aí qual que é o
+
+02:20.960000000000008
+Target Group, o grupo de alvo, a instância, a IP Address é Lambda Function, vou
+
+02:28.879999999999995
+botar aqui o Target Group, vou chamar de Target Simple Rug, pode por um
+
+02:36.19999999999999
+Health Check aqui se quiser, mas eu vou deixar desligado e aí selecionar uma
+
+02:42.68000000000001
+Lambda Function nova, vou dar aqui um Refresh, é a Single Rug, Simple Rug que a gente
+
+02:50.31999999999999
+queria e a versão que a gente quer dela é a Latest e aí Create Target Group, ok?
+
+02:56.75999999999999
+Target Group criado, vou fechar essa página, vamos voltar aqui, vou dar um F5 e
+
+03:3.759999999999991
+tá aqui o Simple Target Group, beleza? E aí o resto podemos deixar como está,
+
+03:11.400000000000006
+Create Load Balance e ele vai criar aqui o nosso Load Balance, um ponto importante
+
+03:17.439999999999998
+que às vezes é útil a gente olhar aqui em Security, a gente precisa dar uma olhadinha
+
+03:22.960000000000008
+nesse Security Group, então criou o Load Balance, estou aqui nele,
+
+03:28.47999999999999
+Listeners Rules, então porta HTTP 80 vai para o Single Rug, Security, eu vou clicar aqui,
+
+03:36.44
+Security Group e a gente precisa dar uma olhadinha aqui, Edit Embalmed Rules,
+
+03:45.72
+bom, já tá aqui né, o Custom, qualquer IP pode fazer aqui a nossa chamada, tá?
+
+03:55.28
+Então eu vou cancelar, mas é importante dar uma olhada para garantir que vai ser possível
+
+04:1.8400000000000034
+acessar essa API com o nosso método HTTP, tá bom? Beleza? Então verifica aí se veio com esse
+
+04:16.24000000000001
+000 barra 0, ok?
+
+aula
+
+Chamada API e Response
+
+
+
+Então, se o security está certo, temos aqui o nosso DNS que a gente vai chamar, bater aqui
+
+00:7.26
+para conseguir testar, passando pelo API Gateway do ALB e indo até o Lambda Function.
+
+00:16.66
+Só temos um detalhe que a gente vai ter que fazer mais uma mexida no nosso código.
+
+00:20.5
+Qual que é o ponto?
+
+00:21.5
+A gente deixou o código aqui, getEvent, porque a gente ia testar ali pelo próprio
+
+00:33.38
+teste do Lambda, para validar se aquele código estava funcional de fato, que a gente subiu
+
+00:40.82
+ali a imagem do doc.
+
+00:42.86
+Mas quando a gente recebe o request da API do ALB, ele não vem exatamente desse formato
+
+00:50.14
+que a gente colocou aqui.
+
+00:52.5
+Então para isso é importante que a gente faça uma alteração aqui, para conseguir
+
+01:2.0600000000000023
+interpretar corretamente o retorno da função que vai vir da API.
+
+01:14.219999999999999
+Então como que a gente vai mudar?
+
+01:15.219999999999999
+A gente vai mudar esse quer aqui, em vez de ser o event.getQuestion, vai vir primeiro
+
+01:22.739999999999995
+um body, vamos chamar aqui de body, a gente vai passar a função JSON.loads, event.get,
+
+01:34.900000000000006
+e aí dentro desse do evento vai ter um parâmetro body, e aí sim a gente vai ter o nosso query
+
+01:53.5
+sendo o body.getQuestion, tá certo?
+
+02:4.579999999999998
+E a gente pode até aqui já colocar um body, antes que eu faça um erro.
+
+02:11.219999999999999
+E aí sim a gente usa a query para poder fazer a chamada de API e aqui retornar o response
+
+02:18.819999999999993
+de acordo.
+
+02:20.25999999999999
+Beleza?
+
+02:21.25999999999999
+E aí o que que a gente precisa fazer?
+
+02:23.74000000000001
+Pois é, vamos ter que ir lá, fazer todo o build, vamos voltar lá para o nosso, eu
+
+02:34.099999999999994
+acho que contém né, view push comments, docker build, certo, vamos lá, docker build,
+
+02:44.69999999999999
+não é direto, menos, menos, platform, linux, barra, x86, 64, vai fazer o build, buildou,
+
+03:9.740000000000009
+nesse terceiro passo, fazer a marcação da nova tag, de como última versão, feito,
+
+03:20.340000000000003
+e aí fazer o push para o docker, para o ECR, certo?
+
+03:31.22
+E aí, ok, feito o push para o ECR, image, deploy new image, browser image, faço o deploy
+
+03:52.69999999999999
+da última versão, certo?
+
+03:56.139999999999986
+Ok, agora estamos voltando ao load balancer, temos o DNS aqui, o que a gente quer fazer
+
+04:4.060000000000002
+é fazer a chamada de API para cá, porta no HTTP, com o método post, certo?
+
+04:12.97999999999999
+Então agora com esse DNS, a gente pode construir a nossa chamada API aqui em curl, curl, menos
+
+04:21.379999999999995
+x, post, HTTP, opa, HTTP, dois pontos, barra, barra, o DNS, contra, barra, para continuar
+
+04:34.860000000000014
+escrevendo, menos h, certo?
+
+04:53.45999999999998
+Barra json, contra barra, menos d, vou abrir uma aspas, chave, question, dois pontos, aspas,
+
+05:11.779999999999973
+mais os riscos da legislação para a minha empresa, e aí, executando esse curl, o nosso
+
+05:31.5
+terminal vai bater no endpoint, que a gente expôs como API, com esse body, e aí ele
+
+05:39.69999999999999
+levou isso lá para a Lambda, e a Lambda retornou aqui, com o message, tarefa concluída
+
+05:45.10000000000002
+com sucesso, e a resposta do nosso container, beleza?
+
+05:51.660000000000025
+Dessa forma a gente consegue, está expondo aí a nossa solução de RAG, como uma API
+
+05:57.45999999999998
+para outras aplicações, valeu, e até a próxima aula.
+
